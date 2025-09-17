@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Рандомайзер слов</title>
+  <style>
+    :root { --gap: 16px; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: #0e0f13;
+      color: #f5f7fb;
+      display: grid;
+      place-items: center;
+      min-height: 100dvh;
+      padding: 24px;
+    }
+    .wrap {
+      width: min(820px, 96vw);
+      display: grid;
+      gap: var(--gap);
+    }
+    h1 {
+      font-size: clamp(20px, 4vw, 32px);
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      text-align: center;
+    }
+    .card {
+      background: #151924;
+      border: 1px solid #23293a;
+      border-radius: 14px;
+      padding: clamp(16px, 3vw, 24px);
+      display: grid;
+      gap: var(--gap);
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    .word {
+      min-height: 2.8em;
+      display: grid;
+      place-items: center;
+      font-size: clamp(26px, 6vw, 54px);
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 0.4px;
+      line-height: 1.15;
+      word-break: break-word;
+    }
+    .btn {
+      appearance: none;
+      border: 0;
+      padding: 16px 22px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #4f66ff, #3a4dd3);
+      color: white;
+      font-weight: 700;
+      font-size: clamp(16px, 2.4vw, 18px);
+      cursor: pointer;
+      transition: transform .05s ease, filter .2s ease;
+      box-shadow: 0 10px 24px rgba(79, 102, 255, .35);
+    }
+    .btn:active { transform: translateY(1px) scale(.99); filter: brightness(.96); }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; }
+    .pill {
+      background: #0f1320;
+      border: 1px solid #23293a;
+      padding: 10px 14px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: #b9c2d6;
+    }
+    label { cursor: pointer; user-select: none; }
+    input[type="checkbox"] { width: 18px; height: 18px; }
+    .hint { color: #93a1bd; font-size: 13px; text-align: center; }
+    details {
+      background: #0f1320;
+      border: 1px solid #23293a;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    details[open] { padding-bottom: 16px; }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #cfd7eb;
+      outline: none;
+      list-style: none;
+    }
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      border-radius: 10px;
+      border: 1px solid #23293a;
+      background: #0b0f1a;
+      color: #e7ecfb;
+      padding: 12px;
+      resize: vertical;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .small { font-size: 12px; color: #93a1bd; }
+    .ghost {
+      background: #1b2438;
+      border-color: #2e3a58;
+      box-shadow: none;
+      font-weight: 600;
+    }
+    .ghost:active { transform: translateY(1px) scale(.99); }
+    .counter { font-variant-numeric: tabular-nums; opacity: .8; }
+    .footer { text-align: center; color: #7f8db0; font-size: 12px; }
+    .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:#0b0f1a; border:1px solid #23293a; padding:2px 6px; border-radius:6px; }
+    @media (hover: hover) and (pointer: fine) {
+      .btn:hover { filter: brightness(1.05); }
+    }
+    .pop {
+      animation: pop .18s ease;
+    }
+    @keyframes pop {
+      0% { transform: scale(.96); opacity: .85; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Рассказ о первом/первой:</h1>
+
+    <div class="card">
+      <div id="word" class="word" aria-live="polite">—</div>
+      <div class="row">
+        <button id="drawBtn" class="btn" type="button">Нажать</button>
+        <button id="resetBtn" class="btn ghost" type="button" title="Сбросить пул без повторов">Сброс</button>
+        <span class="pill">
+          <label><input id="noRepeat" type="checkbox" checked /> Без повторов</label>
+        </span>
+        <span class="pill counter" id="counter">0 / 0</span>
+      </div>
+      <p class="hint">Подсказка: нажмите <span class="kbd">Пробел</span> или <span class="kbd">Enter</span>, чтобы вытянуть следующее слово.</p>
+    </div>
+
+    <details>
+      <summary>Настроить список слов (опционально)</summary>
+      <div style="margin-top:12px; display:grid; gap:12px;">
+        <textarea id="listInput" placeholder="Вставьте слова, по одному в строке. Пример:
+первый поцелуй
+первый учитель
+первый снег
+..."></textarea>
+        <div class="row">
+          <button id="loadBtn" class="btn" type="button">Загрузить список</button>
+          <button id="saveBtn" class="btn ghost" type="button" title="Сохранить список в браузере">Сохранить локально</button>
+          <button id="clearBtn" class="btn ghost" type="button" title="Очистить сохранённые данные">Очистить локальное</button>
+        </div>
+        <p class="small">Список может быть любым (например, 200 слов). Данные можно сохранить локально в вашем браузере; при открытии страницы на другом устройстве их нужно будет вставить снова.</p>
+      </div>
+    </details>
+
+    <div class="footer">© Рандомайзер слов · Локальная работа, без интернета · v1.0</div>
+  </div>
+
+  <script>
+    // ======= Конфиг по умолчанию (замените массив на свой список из 200 слов) =======
+    let defaultWords = ['первый поцелуй', 'первый учитель', 'первый снег', 'первый велосипед', 'первое путешествие', 'первый экзамен', 'первый рабочий день', 'первый звонок', 'первое свидание', 'первый успех', 'первое поражение', 'первый друг', 'первый телефон', 'первый проект', 'первый танец', 'первое выступление', 'первый концерт', 'первый урок', 'первый класс', 'первый дом', 'первое письмо', 'первый подарок', 'первый шаг', 'первый праздник', 'первый вечер', 'первое утро', 'первый снеговик', 'первый отпуск', 'первый костёр', 'первый поход', 'первое путешествие за границу', 'первый фильм в кино', 'первое фото', 'первое письмо по почте', 'первое сообщение', 'первый друг по переписке', 'первый сосед', 'первый любимец', 'первый щенок', 'первая кошка', 'первая игрушка', 'первая книга', 'первый рассказ', 'первая история', 'первая роль', 'первый костюм', 'первое платье', 'первая пара обуви', 'первая сумка', 'первый зонт', 'первое мороженое', 'первая конфета', 'первая поездка в автобусе', 'первая поездка в поезде', 'первый самолёт', 'первый круиз', 'первый билет', 'первый абонемент', 'первый спектакль', 'первый театр', 'первый музей', 'первый стадион', 'первый матч', 'первая победа', 'первое поражение', 'первый мяч', 'первый гол', 'первая тренировка', 'первое соревнование', 'первая медаль', 'первый рекорд', 'первый компьютер', 'первый интернет', 'первая соцсеть', 'первое фото в сети', 'первый пост', 'первый лайк', 'первый комментарий', 'первая работа', 'первая зарплата', 'первая покупка', 'первый счёт', 'первая карта', 'первый депозит', 'первый кредит', 'первый подарок себе', 'первая игра', 'первый уровень', 'первый выигрыш', 'первая потеря', 'первое расставание', 'первое письмо от друга', 'первый переезд', 'первая квартира', 'первый ремонт', 'первая мебель', 'первый стол', 'первый стул', 'первая посуда', 'первый телевизор', 'первая радиола', 'первый телефон-кнопочный', 'первый смартфон', 'первый звонок другу', 'первая смс', 'первый интернет-магазин', 'первая доставка', 'первая посылка', 'первое письмо счастья', 'первый штраф', 'первый экзамен в ГАИ', 'первые права', 'первая машина', 'первое ДТП', 'первое путешествие на машине', 'первый бензин', 'первое такси', 'первая парковка', 'первый штраф за парковку', 'первая авария', 'первое путешествие автостопом', 'первое метро', 'первая карта метро', 'первое море', 'первый океан', 'первое солнце', 'первый закат', 'первый рассвет', 'первая радуга', 'первый дождь', 'первая гроза', 'первый град', 'первый туман', 'первый иней', 'первый лёд', 'первый лёд на катке', 'первые коньки', 'первые лыжи', 'первая горка', 'первые санки', 'первый праздник в садике', 'первый утренник', 'первая роль в садике', 'первый костюм на утреннике', 'первая фотография в альбоме', 'первый альбом', 'первая песня', 'первая мелодия', 'первый аккорд', 'первый инструмент', 'первое пианино', 'первый гитарный бой', 'первая барабанная дробь', 'первая нота', 'первая ария', 'первое караоке', 'первая сцена', 'первое выступление в школе', 'первая аплодисменты', 'первый успех на публике', 'первый конкурс', 'первая олимпиада', 'первое золото', 'первое серебро', 'первая бронза', 'первая медалька', 'первое хобби', 'первое увлечение', 'первый рисунок', 'первая картина', 'первый комикс', 'первая тетрадь', 'первый дневник', 'первый журнал', 'первая газета', 'первая статья', 'первая заметка', 'первая подпись', 'первый паспорт', 'первый загранпаспорт', 'первая виза', 'первый штамп', 'первая поездка на границе', 'первый контроль', 'первая проверка', 'первый экзамен в вузе', 'первый зачёт', 'первая лекция', 'первый семинар', 'первый преподаватель', 'первая сессия', 'первая каникулы', 'первый праздник студента', 'первая практика', 'первый опыт', 'первая ошибка', 'первый успех в работе', 'первая премия', 'первая грамота', 'первый диплом', 'первый сертификат', 'первая награда', 'первое письмо от работодателя', 'первое увольнение', 'первое резюме', 'первое собеседование', 'первая подпись в договоре', 'первая печать', 'первая сделка', 'первый клиент', 'первый заказ', 'первая встреча', 'первая конференция', 'первый доклад', 'первый проект в команде', 'первая командировка', 'первый перелёт по работе', 'первый коллега', 'первый начальник', 'первая подчинённая', 'первая команда', 'первое совещание', 'первый корпоратив', 'первый праздник на работе', 'первый отпуск с работы', 'первое увольнение', 'первое новое место', 'первая идея', 'первый стартап', 'первая инвестиция', 'первый провал', 'первый успех в бизнесе'];
+
+    // ======= Хранилище =======
+    const LS_KEY_WORDS = "randomizer_words_v1";
+    const LS_KEY_POOL = "randomizer_pool_v1";
+    const LS_KEY_SETTINGS = "randomizer_settings_v1";
+
+    // ======= Элементы =======
+    const wordEl = document.getElementById("word");
+    const drawBtn = document.getElementById("drawBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const noRepeatEl = document.getElementById("noRepeat");
+    const counterEl = document.getElementById("counter");
+    const listInput = document.getElementById("listInput");
+    const loadBtn = document.getElementById("loadBtn");
+    const saveBtn = document.getElementById("saveBtn");
+    const clearBtn = document.getElementById("clearBtn");
+
+    // ======= Состояние =======
+    let words = readWords();
+    let pool = readPool();
+    let settings = readSettings();
+
+    if (settings && typeof settings.noRepeat === "boolean") {
+      noRepeatEl.checked = settings.noRepeat;
+    }
+
+    // Отразить текущий список в textarea (подсказка пользователю)
+    listInput.value = words.join("\n");
+
+    // ======= Инициализация =======
+    updateCounter();
+    renderWord("—");
+
+    // ======= Логика выбора =======
+    function draw() {
+      if (!Array.isArray(words) || words.length === 0) {
+        renderWord("Добавьте слова в настройках");
+        return;
+      }
+
+      const noRepeat = noRepeatEl.checked;
+
+      if (noRepeat) {
+        if (!Array.isArray(pool) || pool.length === 0) {
+          // Сформировать новый пул индексов
+          pool = Array.from(words.keys());
+        }
+        // Выбрать случайный индекс из пула и удалить его
+        const i = Math.floor(Math.random() * pool.length);
+        const idx = pool.splice(i, 1)[0];
+        persistPool();
+        renderWord(words[idx]);
+      } else {
+        const idx = Math.floor(Math.random() * words.length);
+        renderWord(words[idx]);
+      }
+      updateCounter();
+    }
+
+    function resetPool() {
+      pool = Array.from(words.keys());
+      persistPool();
+      updateCounter();
+      renderWord("—");
+    }
+
+    function updateCounter() {
+      const total = words.length;
+      const left = noRepeatEl.checked ? (pool ? pool.length : total) : "∞";
+      counterEl.textContent = (noRepeatEl.checked ? (total - (pool ? pool.length : total)) : 0) + " / " + total;
+      resetBtn.disabled = total === 0;
+    }
+
+    function renderWord(text) {
+      wordEl.textContent = text;
+      wordEl.classList.remove("pop");
+      // Force reflow to restart animation
+      void wordEl.offsetWidth;
+      wordEl.classList.add("pop");
+    }
+
+    // ======= Работа со списками =======
+    function normalizeList(lines) {
+      return lines
+        .map(s => (s || "").trim())
+        .filter(s => s.length > 0)
+        .filter((s, i, arr) => arr.indexOf(s) === i); // уникальные, сохраняя порядок
+    }
+
+    function loadListFromTextarea() {
+      const lines = listInput.value.split(/\r?\n/);
+      const list = normalizeList(lines);
+      if (list.length === 0) {
+        alert("Похоже, список пуст. Вставьте слова, по одному в строке.");
+        return;
+      }
+      words = list;
+      pool = Array.from(words.keys());
+      persistWords();
+      persistPool();
+      updateCounter();
+      renderWord("—");
+      alert("Список загружен: " + words.length + " слов.");
+    }
+
+    // ======= Persistence =======
+    function readWords() {
+      try {
+        const s = localStorage.getItem(LS_KEY_WORDS);
+        if (s) {
+          const arr = JSON.parse(s);
+          if (Array.isArray(arr) && arr.length > 0) return arr;
+        }
+      } catch(e){}
+      return defaultWords.slice();
+    }
+
+    function persistWords() {
+      try { localStorage.setItem(LS_KEY_WORDS, JSON.stringify(words)); } catch(e){}
+    }
+
+    function readPool() {
+      try {
+        const s = localStorage.getItem(LS_KEY_POOL);
+        if (s) {
+          const arr = JSON.parse(s);
+          if (Array.isArray(arr)) return arr;
+        }
+      } catch(e){}
+      // Изначально — полный пул
+      return Array.from((readWords() || []).keys());
+    }
+
+    function persistPool() {
+      try { localStorage.setItem(LS_KEY_POOL, JSON.stringify(pool)); } catch(e){}
+    }
+
+    function readSettings() {
+      try {
+        const s = localStorage.getItem(LS_KEY_SETTINGS);
+        if (s) return JSON.parse(s);
+      } catch(e){}
+      return { noRepeat: true };
+    }
+
+    function persistSettings() {
+      try {
+        localStorage.setItem(LS_KEY_SETTINGS, JSON.stringify({ noRepeat: noRepeatEl.checked }));
+      } catch(e){}
+    }
+
+    // ======= События =======
+    drawBtn.addEventListener("click", draw);
+    resetBtn.addEventListener("click", resetPool);
+    noRepeatEl.addEventListener("change", () => { persistSettings(); updateCounter(); });
+
+    loadBtn.addEventListener("click", loadListFromTextarea);
+    saveBtn.addEventListener("click", () => {
+      persistWords(); persistPool(); persistSettings();
+      alert("Сохранено локально.");
+    });
+    clearBtn.addEventListener("click", () => {
+      if (confirm("Очистить сохранённые данные (список и прогресс)?")) {
+        localStorage.removeItem(LS_KEY_WORDS);
+        localStorage.removeItem(LS_KEY_POOL);
+        localStorage.removeItem(LS_KEY_SETTINGS);
+        words = defaultWords.slice();
+        pool = Array.from(words.keys());
+        noRepeatEl.checked = true;
+        updateCounter();
+        renderWord("—");
+        listInput.value = words.join("\n");
+      }
+    });
+
+    // Клавиши: Пробел/Enter — тянуть слово
+    window.addEventListener("keydown", (e) => {
+      const tag = (e.target && e.target.tagName) || "";
+      // не перехватываем, когда печатаем в textarea
+      if (tag === "TEXTAREA" || tag === "INPUT") return;
+      if (e.code === "Space" || e.code === "Enter") {
+        e.preventDefault();
+        draw();
+      }
+    });
+  </script>
+</body>
+</html>
